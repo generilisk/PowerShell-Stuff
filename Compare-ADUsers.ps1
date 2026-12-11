@@ -5,6 +5,8 @@
     Compare two Active Directory user accounts
 .DESCRIPTION
     This script compares two Active Directory user accounts and provides a detailed comparison of their AD attributes and group memberships.
+    Entra ID groups written back to on-premises AD (named Group_<guid>) are shown by their display name instead of the GUID-based name.
+    If a writeback group has no display name in AD, its original name is shown.
 .PARAMETER User1
     Specifies the first Active Directory user account for comparison.
     Type: String
@@ -26,7 +28,7 @@
 .AUTHOR
     Will Hughes
 .VERSION
-    1.3
+    1.4
 #>
 
 [CmdletBinding()]
@@ -159,6 +161,24 @@ function Compare-UserAttributes {
     }
 }
 
+# Function to get a user's group names, swapping Entra writeback names (Group_<guid>) for display names
+function Get-UserGroupNames {
+    param(
+        [Microsoft.ActiveDirectory.Management.ADUser]$UserObject
+    )
+
+    Get-ADPrincipalGroupMembership -Identity $UserObject |
+        Get-ADGroup -Properties DisplayName |
+        ForEach-Object {
+            if ($_.Name -like 'Group_*' -and -not [string]::IsNullOrWhiteSpace($_.DisplayName)) {
+                $_.DisplayName
+            }
+            else {
+                $_.Name
+            }
+        } | Sort-Object
+}
+
 # Function to compare group memberships
 function Compare-GroupMemberships {
     param(
@@ -170,8 +190,8 @@ function Compare-GroupMemberships {
 
     Write-Output "`n=== GROUP MEMBERSHIP COMPARISON ==="
 
-    $groups1 = Get-ADPrincipalGroupMembership -Identity $User1Object | Select-Object -ExpandProperty Name | Sort-Object
-    $groups2 = Get-ADPrincipalGroupMembership -Identity $User2Object | Select-Object -ExpandProperty Name | Sort-Object
+    $groups1 = Get-UserGroupNames -UserObject $User1Object
+    $groups2 = Get-UserGroupNames -UserObject $User2Object
 
     # FIX: Use case-insensitive comparison operators (-notcontains, -contains) 
     # as group names are typically not case-sensitive in AD.
