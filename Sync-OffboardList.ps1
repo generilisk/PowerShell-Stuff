@@ -357,7 +357,7 @@ try {
     }
 
     if ($newRows.Count -gt 0) {
-        $newRows | Export-Csv -Path $Path -Append -NoTypeInformation
+        $newRows | Export-Csv -Path $Path -Append
         Write-Host "Added $($newRows.Count) new row(s) from Freshservice." -ForegroundColor Cyan
     }
     else {
@@ -572,7 +572,7 @@ function Get-OpenTicketTasks {
 function Save-OffboardCsv {
     if ($WhatIfPreference) { return }
     try {
-        if (@($users).Count -gt 0) { $users | Export-Csv -Path $Path -NoTypeInformation -ErrorAction Stop }
+        if (@($users).Count -gt 0) { $users | Export-Csv -Path $Path -ErrorAction Stop }
         else { Set-Content -Path $Path -Value ($columnOrder -join ',') -Encoding UTF8 -ErrorAction Stop }
     }
     catch { Write-Warning "Could not save progress to $Path (is it open in another program?): $($_.Exception.Message)" }
